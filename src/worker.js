@@ -42,19 +42,22 @@ if(p.startsWith("/admin/orders/")&&r.method==="PUT"){
  const company=b.trackingCompany||null,tracking=b.trackingNumber||null,reference=b.paymentReference||null;
  if(b.status===o.status){
   await env.DB.prepare("UPDATE orders SET tracking_company=?,tracking_number=?,payment_reference=COALESCE(?,payment_reference),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(company,tracking,reference,oid).run();
+  await audit(env,admin,"update_order_details","order",oid,{trackingCompany:!!company,trackingNumber:!!tracking});
   return json({ok:true});
  }
- if(b.status==="cancelled"){const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(oid).run();if(!changed.meta?.changes)return json({error:"只有待付款订单可以取消；请刷新订单状态"},409);return json({ok:true});}
- if(b.status==="paid"){const changed=await env.DB.prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(reference,oid).run();if(!changed.meta?.changes)return json({error:"订单状态已变化，不能标记为付款成功"},409);return json({ok:true});}
+ if(b.status==="cancelled"){const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(oid).run();if(!changed.meta?.changes)return json({error:"只有待付款订单可以取消；请刷新订单状态"},409);await audit(env,admin,"cancel_order","order",oid);return json({ok:true});}
+ if(b.status==="paid"){const changed=await env.DB.prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(reference,oid).run();if(!changed.meta?.changes)return json({error:"订单状态已变化，不能标记为付款成功"},409);await audit(env,admin,"confirm_payment","order",oid,{paymentReference:!!reference});return json({ok:true});}
  if(b.status==="processing"){
   const changed=await env.DB.prepare("UPDATE orders SET status='processing',tracking_company=?,tracking_number=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='paid'").bind(company,tracking,oid).run();
   if(!changed.meta?.changes)return json({error:"只有已付款订单可以进入备货，请刷新订单状态"},409);
+  await audit(env,admin,"start_procurement","order",oid);
   return json({ok:true});
  }
- if(b.status==="shipped"){const changed=await env.DB.prepare("UPDATE orders SET status='shipped',tracking_company=?,tracking_number=?,shipped_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('paid','processing')").bind(company,tracking,oid).run();if(!changed.meta?.changes)return json({error:"只有已付款或采购中的订单可以发货"},409);return json({ok:true});}
+ if(b.status==="shipped"){const changed=await env.DB.prepare("UPDATE orders SET status='shipped',tracking_company=?,tracking_number=?,shipped_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('paid','processing')").bind(company,tracking,oid).run();if(!changed.meta?.changes)return json({error:"只有已付款或采购中的订单可以发货"},409);await audit(env,admin,"ship_order","order",oid,{trackingCompany:!!company,trackingNumber:!!tracking});return json({ok:true});}
  if(b.status==="completed"){
   const changed=await env.DB.prepare("UPDATE orders SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='shipped'").bind(oid).run();
   if(!changed.meta?.changes)return json({error:"只有已发货订单可以确认完成"},409);
+  await audit(env,admin,"complete_order","order",oid);
   return json({ok:true});
  }
  return json({error:"不允许的订单状态变更"},409);
