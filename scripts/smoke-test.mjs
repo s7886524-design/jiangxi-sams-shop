@@ -9,7 +9,7 @@ const health = await request("/health");
 assert(health.response.ok && health.data.ok === true, "API health check failed");
 const store = await request("/store");
 assert(store.response.ok && typeof store.data.name === "string", "Store settings endpoint failed");
-assert(Number.isFinite(Number(store.data.reservationMinutes)), "Reservation settings missing");
+assert(typeof store.data.paymentInstructions === "string" && typeof store.data.shippingNotice === "string", "Store instructions missing");
 const products = await request("/products");
 assert(products.response.ok && Array.isArray(products.data.items), "Public product endpoint failed");
 const lookup = await request("/orders/lookup", {
