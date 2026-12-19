@@ -14,5 +14,5 @@ jobs:
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: 5b7881ba38fb2d9b9cc9ed9107fadf27
           command: pages deploy public --project-name=jiangxi-sams-shop --branch=main
