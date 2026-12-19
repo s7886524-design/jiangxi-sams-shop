@@ -42,7 +42,8 @@ if(p==="/admin/bootstrap"&&r.method==="POST"){
   return json({ok:true,message:"管理员创建成功，请立即删除 ADMIN_BOOTSTRAP_KEY secret"},201);
  }catch(e){
   console.error("ADMIN_BOOTSTRAP_FAILED",stage,e);
-  return json({error:"主账号初始化失败",code:stage},500);
+  const reason=stage==="generate_password_hash"?String(e?.name||"Error")+": "+String(e?.message||"").slice(0,160):undefined;
+  return json({error:"主账号初始化失败",code:stage,reason},500);
  }
 }
 if(p==="/admin/login"&&r.method==="POST"){const b=await body(r),a=await env.DB.prepare("SELECT * FROM admins WHERE username=? AND is_active=1").bind(String(b.username||"")).first();if(!a||!(await verifyPassword(String(b.password||""),a.password_hash)))return json({error:"账号或密码错误"},401);const token=crypto.randomUUID()+crypto.randomUUID(),th=await hash(token);await env.DB.prepare("INSERT INTO admin_sessions(id,admin_id,token_hash,expires_at) VALUES(?,?,?,?)").bind(id(),a.id,th,new Date(Date.now()+7*86400000).toISOString()).run();return json({token,admin:{username:a.username,displayName:a.display_name,role:a.role}});}
