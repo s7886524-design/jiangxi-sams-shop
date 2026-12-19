@@ -19,9 +19,13 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 5b7881ba38fb2d9b9cc9ed9107fadf27
           command: d1 migrations apply jiangxi-sams-shop-db --remote
+      - name: Check JavaScript syntax
+        run: node --check src/worker.js
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 5b7881ba38fb2d9b9cc9ed9107fadf27
           command: deploy
+      - name: Run API smoke tests
+        run: node scripts/smoke-test.mjs
