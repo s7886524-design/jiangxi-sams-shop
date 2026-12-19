@@ -11,3 +11,6 @@ database_id = "bbf7e134-67d6-4652-8575-c873f02af1dc"
 STORE_NAME = "江西山姆精选购"
 RESERVATION_MINUTES = "30"
 CORS_ORIGIN = "https://jiangxi-sams-shop.pages.dev"
+
+[triggers]
+crons = ["*/5 * * * *"]
