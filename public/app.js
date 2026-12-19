@@ -1,4 +1,4 @@
-const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"https://jiangxi-sams-shop-api.YOUR_SUBDOMAIN.workers.dev")+"/api";
+const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"https://jiangxi-sams-shop-api.s7886524.workers.dev")+"/api";
 const $=s=>document.querySelector(s);let products=[],cart=JSON.parse(sessionStorage.getItem("jx-cart")||"{}"),category="";
 const yuan=n=>"¥"+Number(n||0).toFixed(2);
 async function call(path,options={}){const r=await fetch(API+path,{...options,headers:{"content-type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"请求失败");return d;}
