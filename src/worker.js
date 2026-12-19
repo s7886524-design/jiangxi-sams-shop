@@ -38,7 +38,9 @@ if(p.startsWith("/admin/orders/")&&r.method==="PUT"){
  const oid=p.split("/").pop(),b=await body(r),o=await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(oid).first();
  if(!o)return json({error:"订单不存在"},404);
  const allowed=["pending_payment","paid","processing","shipped","completed","cancelled"];
- if(!allowed.includes(b.status))return json({error:"订单状态无效"},400);\n const requiredPermission={paid:"payment_confirm",processing:"order_process",shipped:"order_ship",completed:"order_ship",cancelled:"order_cancel"}[b.status];\n if(requiredPermission&&!await can(admin,env,requiredPermission))return json({error:"你没有执行此订单操作的权限"},403);
+ if(!allowed.includes(b.status))return json({error:"订单状态无效"},400);
+ const requiredPermission={paid:"payment_confirm",processing:"order_process",shipped:"order_ship",completed:"order_ship",cancelled:"order_cancel"}[b.status];
+ if(requiredPermission&&!await can(admin,env,requiredPermission))return json({error:"你没有执行此订单操作的权限"},403);
  const company=b.trackingCompany||null,tracking=b.trackingNumber||null,reference=b.paymentReference||null;
  if(b.status===o.status){
   await env.DB.prepare("UPDATE orders SET tracking_company=?,tracking_number=?,payment_reference=COALESCE(?,payment_reference),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(company,tracking,reference,oid).run();
