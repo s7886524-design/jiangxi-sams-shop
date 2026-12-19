@@ -1,0 +1,13 @@
+name = "jiangxi-sams-shop-api"
+main = "src/worker.js"
+compatibility_date = "2026-12-19"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jiangxi-sams-shop-db"
+database_id = "bbf7e134-67d6-4652-8575-c873f02af1dc"
+
+[vars]
+STORE_NAME = "江西山姆精选购"
+RESERVATION_MINUTES = "30"
+CORS_ORIGIN = "*"
