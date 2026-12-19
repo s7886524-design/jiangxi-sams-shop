@@ -42,7 +42,7 @@ GitHub Actions 已配置 Worker 和 Pages 自动部署。请在 GitHub 仓库 Se
 Token 需要 Account 范围的 Workers Scripts:Edit、Cloudflare Pages:Edit、D1:Edit 权限。账号 ID 已写入工作流，不需要另建 `CLOUDFLARE_ACCOUNT_ID` Secret。Worker 工作流会先执行远程 D1 migrations，再部署 Worker。
 
 ## 数据库
-迁移文件位于 `migrations/0001_initial.sql`。当前线上 D1 已初始化 8 张业务表。后续新增数据库字段或表时，必须新增递增编号的 migration 文件，不要直接修改已应用的旧 migration。
+迁移文件位于 `migrations/`。`0001_initial.sql` 建立基础表，`0002_prevent_duplicate_fulfillment.sql` 为发货扣库存增加防重复索引。当前线上 D1 已初始化 8 张业务表并已应用发货防重索引。后续新增数据库字段或表时，必须新增递增编号的 migration 文件，不要直接修改已应用的旧 migration。
 
 ## 本地部署参考
 项目使用 Wrangler。先执行：
