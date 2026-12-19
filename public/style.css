@@ -76,3 +76,60 @@ footer{background:#343d33;color:#d5d0c4;padding:27px 6%;font-size:10px;letter-sp
 .admin-account{display:block}.admin-account .form{margin:0;width:100%}.admin-account-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.admin-account .permission-group{margin-top:3px}.private-hidden{font-size:11px;color:#8b7651;background:#f4f0e6;padding:9px 11px;line-height:1.7}
 button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.permission-grid{grid-template-columns:1fr}.admin-account{padding:14px}.admin-account-head{align-items:flex-start;flex-direction:column}}
+
+
+/* Dedicated editorial product detail page */
+.product-detail-link{display:block;color:inherit;text-decoration:none}
+.product-detail-link .product-info{padding-bottom:8px}
+.product-image em{position:absolute;right:13px;bottom:13px;font-style:normal;font-size:9px;letter-spacing:.1em;color:#fff;background:#343d33d9;padding:8px 10px;opacity:0;transform:translateY(4px);transition:.2s}
+.product:hover .product-image em,.product-detail-link:focus .product-image em{opacity:1;transform:translateY(0)}
+.product-purchase{padding-top:0!important}
+.detail-hint{display:block;margin-top:9px;color:#9b9689;font-size:9px;letter-spacing:.06em}
+.detail-body{min-height:100vh;background:#f3f1eb}
+.detail-main{width:min(1160px,88%);margin:0 auto}
+.breadcrumbs{display:flex;gap:10px;align-items:center;padding:25px 0;color:#928d80;font-size:10px;letter-spacing:.06em}
+.breadcrumbs b{font-weight:500;color:#49483f;max-width:48%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.detail-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(35px,7vw,95px);align-items:start;padding:15px 0 75px}
+.detail-visual{position:relative;aspect-ratio:1/1;background:linear-gradient(145deg,#e8e4d9,#d5d2c6);display:grid;place-items:center;overflow:hidden}
+.detail-visual img{width:100%;height:100%;object-fit:cover}
+.detail-placeholder{display:flex;flex-direction:column;align-items:center;gap:12px;color:#858575}
+.detail-placeholder span{font-family:Georgia,serif;font-size:clamp(60px,10vw,120px);letter-spacing:.16em;font-weight:400}
+.detail-placeholder small{font-family:Georgia,serif;font-size:9px;letter-spacing:.3em}
+.detail-category{position:absolute;top:18px;left:18px;background:#f7f5efed;color:#777365;padding:8px 12px;font-size:10px;letter-spacing:.1em}
+.detail-copy{padding:18px 0}
+.detail-copy .eyebrow{color:#898678}
+.detail-copy h1{font-family:Georgia,"Songti SC",serif;font-size:clamp(27px,3vw,39px);line-height:1.45;font-weight:500;letter-spacing:.04em;margin:22px 0 12px}
+.detail-subtitle{font-size:12px;line-height:2;color:#898579;margin:0}
+.detail-price{font-family:Georgia,serif;font-size:32px;color:#3a4035;margin:28px 0}
+.detail-rule{height:1px;background:#dedacf}
+.detail-description{padding:25px 0 28px}
+.detail-description h2{font-family:Georgia,"Songti SC",serif;font-size:16px;font-weight:500;letter-spacing:.08em;margin:0 0 13px}
+.detail-description p{font-size:12px;line-height:2.1;color:#777468;white-space:pre-wrap;margin:0}
+.detail-purchase{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-top:1px solid #dedacf;color:#777468;font-size:11px}
+.detail-quantity{display:flex;align-items:center;gap:18px;color:#34372f}
+.detail-quantity button{width:32px;height:32px;border:1px solid #d9d4c8;background:transparent;font-size:17px;color:#4c5147}
+.detail-quantity b{font-size:13px;font-weight:500;min-width:14px;text-align:center}
+.detail-add{width:100%;padding:16px;font-size:11px;letter-spacing:.12em}
+.detail-cart-link{display:flex;justify-content:space-between;margin-top:17px;padding:13px 0;border-bottom:1px solid #dedacf;color:#515448;font-size:11px}
+.detail-cart-link span{margin-left:auto;margin-right:8px;color:#938d7f}
+.detail-note{font-size:10px;line-height:1.9;color:#999486;margin-top:24px}
+.detail-back{padding:20px 0 55px;border-top:1px solid #dedacf}
+.detail-back a{font-size:11px;color:#6e7165;letter-spacing:.06em}
+.detail-loading,.detail-error{text-align:center;padding:100px 20px;color:#888477;font-size:13px}
+.detail-error h1{font-family:Georgia,"Songti SC",serif;font-size:26px;font-weight:500;color:#34372f}
+.detail-error p{margin:15px 0 25px;font-size:12px}
+.detail-error .primary{display:inline-block;padding:13px 25px}
+[hidden]{display:none!important}
+@media(max-width:700px){
+ .detail-main{width:calc(100% - 36px)}
+ .breadcrumbs{padding:18px 0;font-size:9px}
+ .detail-layout{grid-template-columns:1fr;gap:15px;padding:5px 0 45px}
+ .detail-visual{aspect-ratio:1/1;width:100%}
+ .detail-copy{padding:10px 2px}
+ .detail-copy h1{font-size:28px;margin:17px 0 8px}
+ .detail-price{font-size:29px;margin:21px 0}
+ .detail-description{padding:21px 0}
+ .detail-description p{font-size:11px}
+ .detail-back{padding-bottom:35px}
+ .product-image em{opacity:1;transform:none}
+}
