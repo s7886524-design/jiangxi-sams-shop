@@ -135,3 +135,5 @@ button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
 }
 
 .checkout-error{margin:0;padding:12px 14px;border-left:3px solid #a44;background:#fff4f1;color:#8b3327;font-size:12px;line-height:1.7}.checkout-error[hidden]{display:none}
+
+.checkout-error{display:block;position:relative;z-index:2;min-height:0}.checkout-error[hidden]{display:none}.checkout-error:not([hidden]){animation:checkoutErrorIn .2s ease-out}@keyframes checkoutErrorIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
