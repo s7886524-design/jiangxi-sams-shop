@@ -12,6 +12,17 @@
 ## 功能范围
 公开商品目录、购物车、收货信息、下单、订单查询；管理员登录、商品与库存管理、订单管理、管理员账号、CSV 导出。下单由服务端按数据库价格核算，并预留库存。未接入任何支付网关，付款由商家核验。
 
+## 当前部署地址
+- 商城：`https://jiangxi-sams-shop.pages.dev`
+- 商城版本部署地址：`https://b2d621f4.jiangxi-sams-shop.pages.dev`
+- API：`https://jiangxi-sams-shop-api.s7886524.workers.dev`
+
+## 自动部署
+仓库已加入 GitHub Actions 工作流。由于 Cloudflare 的 GitHub Pages 集成当前返回安装异常，首版已通过 Cloudflare Direct Upload 部署；后续自动部署使用 Wrangler。请在 GitHub 仓库 Settings → Secrets and variables → Actions 中添加 `CLOUDFLARE_API_TOKEN`。该 Token 需有 Account 范围的 Workers Scripts:Edit、Cloudflare Pages:Edit、D1:Edit 权限。不要把 Token 发到聊天或提交进代码。
+
+## 首次店主账号初始化
+在 Cloudflare Dashboard → Workers & Pages → `jiangxi-sams-shop-api` → Settings → Variables and Secrets 添加 `ADMIN_BOOTSTRAP_KEY`（自选强随机值，临时使用）。然后访问 `/setup.html` 创建店主账号。成功后立即删除该 secret。`DATA_ENCRYPTION_KEY` 已配置，请勿更换，否则旧订单的收货信息将无法解密。
+
 ## 安全配置
 必须配置 Worker secrets：`ADMIN_BOOTSTRAP_KEY`、`DATA_ENCRYPTION_KEY`、`SESSION_SECRET`。不要将密钥写入仓库。首次初始化管理员时使用一次性 bootstrap key；初始化后立即撤销该 key。客户姓名、电话、详细地址、备注使用 AES-GCM 加密后存储。
 
