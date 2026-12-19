@@ -66,3 +66,13 @@ footer{background:#343d33;color:#d5d0c4;padding:27px 6%;font-size:10px;letter-sp
  .drawer{padding:20px}.modal{padding:18px}
 }
 @media(max-width:360px){.products{grid-template-columns:1fr}.product-image{aspect-ratio:1.2/1}.hero-art{height:245px;min-height:245px}}
+
+/* Admin permission management */
+.permission-group{display:grid;gap:10px;padding:14px;background:#f1f0e9;border:1px solid #dedacf}
+.permission-group>b{font-size:12px;color:#41483d}
+.permission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.permission-option{display:flex!important;align-items:flex-start;gap:8px!important;font-size:11px!important;line-height:1.6;color:#55594f!important}
+.permission-option input{width:16px!important;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#39483b}
+.admin-account{display:block}.admin-account .form{margin:0;width:100%}.admin-account-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.admin-account .permission-group{margin-top:3px}.private-hidden{font-size:11px;color:#8b7651;background:#f4f0e6;padding:9px 11px;line-height:1.7}
+button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.permission-grid{grid-template-columns:1fr}.admin-account{padding:14px}.admin-account-head{align-items:flex-start;flex-direction:column}}
