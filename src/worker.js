@@ -35,7 +35,56 @@ if(p==="/admin/products"&&r.method==="GET"){const rows=await env.DB.prepare("SEL
 if(p==="/admin/products"&&r.method==="POST"){if(!only(admin,["owner","manager"]))return json({error:"权限不足"},403);const b=await body(r),name=String(b.name||"").trim(),price=Math.round(Number(b.price)*100),stock=Math.floor(Number(b.stock));if(!name||!Number.isFinite(price)||price<0||!Number.isInteger(stock)||stock<0)return json({error:"商品名称、价格或库存无效"},400);const pid=id();await env.DB.prepare("INSERT INTO products(id,name,subtitle,description,image_url,sku,price_cents,compare_at_cents,stock_total,is_active,sort_order) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(pid,name,b.subtitle||"",b.description||"",b.imageUrl||"",b.sku||null,price,b.compareAt==null?null:Math.round(Number(b.compareAt)*100),stock,b.active===false?0:1,Number(b.sortOrder||0)).run();return json({id:pid},201);}
 if(p.startsWith("/admin/products/")&&r.method==="PUT"){if(!only(admin,["owner","manager"]))return json({error:"权限不足"},403);const pid=p.split("/").pop(),b=await body(r),stock=Math.floor(Number(b.stock));if(!String(b.name||"").trim()||!Number.isInteger(stock)||stock<0)return json({error:"商品信息无效"},400);const old=await env.DB.prepare("SELECT stock_reserved FROM products WHERE id=?").bind(pid).first();if(!old)return json({error:"商品不存在"},404);if(stock<old.stock_reserved)return json({error:"新库存不能低于已锁定库存"},409);await env.DB.prepare("UPDATE products SET name=?,subtitle=?,description=?,image_url=?,sku=?,price_cents=?,stock_total=?,is_active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.name,b.subtitle||"",b.description||"",b.imageUrl||"",b.sku||null,Math.round(Number(b.price)*100),stock,b.active===false?0:1,pid).run();return json({ok:true});}
 if(p==="/admin/orders"&&r.method==="GET"){await releaseExpired(env);const status=u.searchParams.get("status")||"",city=u.searchParams.get("city")||"";let sql="SELECT * FROM orders WHERE 1=1",args=[];if(status){sql+=" AND status=?";args.push(status)}if(city){sql+=" AND city=?";args.push(city)}sql+=" ORDER BY created_at DESC LIMIT 500";const rows=await env.DB.prepare(sql).bind(...args).all();const out=[];for(const o of rows.results||[]){const its=await env.DB.prepare("SELECT product_name_snapshot,sku_snapshot,unit_price_cents,quantity,line_total_cents FROM order_items WHERE order_id=?").bind(o.id).all();out.push({id:o.id,orderNo:o.order_no,name:await unseal(o.customer_name_enc,env),phone:await unseal(o.customer_phone_enc,env),city:o.city,district:o.district,address:await unseal(o.address_enc,env),note:await unseal(o.note_enc,env),total:money(o.total_cents),status:o.status,createdAt:o.created_at,expiresAt:o.reservation_expires_at,trackingCompany:o.tracking_company,trackingNumber:o.tracking_number,items:its.results});}return json({items:out});}
-if(p.startsWith("/admin/orders/")&&r.method==="PUT"){const oid=p.split("/").pop(),b=await body(r),o=await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(oid).first();if(!o)return json({error:"订单不存在"},404);const allowed=["pending_payment","paid","processing","shipped","completed","cancelled"];if(!allowed.includes(b.status))return json({error:"订单状态无效"},400);if(b.status==="cancelled"&&o.status==="pending_payment"){const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(oid).run();if(changed.meta?.changes){const its=await env.DB.prepare("SELECT product_id,quantity FROM order_items WHERE order_id=?").bind(oid).all();const ss=[];for(const it of its.results||[])if(it.product_id){ss.push(env.DB.prepare("UPDATE products SET stock_reserved=MAX(0,stock_reserved-?) WHERE id=?").bind(it.quantity,it.product_id));ss.push(env.DB.prepare("INSERT INTO inventory_events(id,product_id,order_id,event_type,quantity,note) VALUES(?,?,?,'release',?,'管理员取消订单')").bind(id(),it.product_id,oid,it.quantity));}if(ss.length)await env.DB.batch(ss);}return json({ok:true});}if(b.status==="shipped"&&o.status!=="shipped"&&o.status!=="completed"){const its=await env.DB.prepare("SELECT product_id,quantity FROM order_items WHERE order_id=?").bind(oid).all();const ss=[];for(const it of its.results||[])if(it.product_id){ss.push(env.DB.prepare("UPDATE products SET stock_total=MAX(0,stock_total-?),stock_reserved=MAX(0,stock_reserved-?),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(it.quantity,it.quantity,it.product_id));ss.push(env.DB.prepare("INSERT INTO inventory_events(id,product_id,order_id,event_type,quantity,note) VALUES(?,?,?,'fulfill',?,'订单发货扣减库存')").bind(id(),it.product_id,oid,it.quantity));}ss.push(env.DB.prepare("UPDATE orders SET status='shipped',tracking_company=?,tracking_number=?,shipped_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.trackingCompany||null,b.trackingNumber||null,oid));await env.DB.batch(ss);return json({ok:true});}await env.DB.prepare("UPDATE orders SET status=?,tracking_company=?,tracking_number=?,payment_reference=?,paid_at=CASE WHEN ?='paid' THEN CURRENT_TIMESTAMP ELSE paid_at END,shipped_at=CASE WHEN ?='shipped' THEN CURRENT_TIMESTAMP ELSE shipped_at END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(b.status,b.trackingCompany||null,b.trackingNumber||null,b.paymentReference||null,b.status,b.status,oid).run();return json({ok:true});}
+if(p.startsWith("/admin/orders/")&&r.method==="PUT"){
+ const oid=p.split("/").pop(),b=await body(r),o=await env.DB.prepare("SELECT * FROM orders WHERE id=?").bind(oid).first();
+ if(!o)return json({error:"订单不存在"},404);
+ const allowed=["pending_payment","paid","processing","shipped","completed","cancelled"];
+ if(!allowed.includes(b.status))return json({error:"订单状态无效"},400);
+ const company=b.trackingCompany||null,tracking=b.trackingNumber||null,reference=b.paymentReference||null;
+ if(b.status===o.status){
+  await env.DB.prepare("UPDATE orders SET tracking_company=?,tracking_number=?,payment_reference=COALESCE(?,payment_reference),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(company,tracking,reference,oid).run();
+  return json({ok:true});
+ }
+ if(b.status==="cancelled"){
+  const changed=await env.DB.prepare("UPDATE orders SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment'").bind(oid).run();
+  if(!changed.meta?.changes)return json({error:"只有待付款订单可以取消；请刷新订单状态"},409);
+  const its=await env.DB.prepare("SELECT product_id,quantity FROM order_items WHERE order_id=?").bind(oid).all(),ss=[];
+  for(const it of its.results||[])if(it.product_id){
+   ss.push(env.DB.prepare("UPDATE products SET stock_reserved=MAX(0,stock_reserved-?),updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(it.quantity,it.product_id));
+   ss.push(env.DB.prepare("INSERT INTO inventory_events(id,product_id,order_id,event_type,quantity,note) VALUES(?,?,?,'release',?,'管理员取消订单')").bind(id(),it.product_id,oid,it.quantity));
+  }
+  if(ss.length)await env.DB.batch(ss);
+  return json({ok:true});
+ }
+ if(b.status==="paid"){
+  await releaseExpired(env);
+  const changed=await env.DB.prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending_payment' AND reservation_expires_at>?").bind(reference,oid,new Date().toISOString()).run();
+  if(!changed.meta?.changes)return json({error:"订单已过期或状态已变化，不能再标记为付款成功"},409);
+  return json({ok:true});
+ }
+ if(b.status==="processing"){
+  const changed=await env.DB.prepare("UPDATE orders SET status='processing',tracking_company=?,tracking_number=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='paid'").bind(company,tracking,oid).run();
+  if(!changed.meta?.changes)return json({error:"只有已付款订单可以进入备货，请刷新订单状态"},409);
+  return json({ok:true});
+ }
+ if(b.status==="shipped"){
+  const its=await env.DB.prepare("SELECT product_id,quantity FROM order_items WHERE order_id=?").bind(oid).all();
+  const ss=[env.DB.prepare("UPDATE orders SET status='shipped',tracking_company=?,tracking_number=?,shipped_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status IN ('paid','processing')").bind(company,tracking,oid)];
+  for(const it of its.results||[])if(it.product_id){
+   ss.push(env.DB.prepare("INSERT OR IGNORE INTO inventory_events(id,product_id,order_id,event_type,quantity,note) SELECT ?,?,?, 'fulfill',?,'订单发货扣减库存' WHERE EXISTS(SELECT 1 FROM orders WHERE id=? AND status='shipped')").bind(id(),it.product_id,oid,it.quantity,oid));
+   ss.push(env.DB.prepare("UPDATE products SET stock_total=MAX(0,stock_total-?),stock_reserved=MAX(0,stock_reserved-?),updated_at=CURRENT_TIMESTAMP WHERE id=? AND changes()=1").bind(it.quantity,it.quantity,it.product_id));
+  }
+  const result=await env.DB.batch(ss);
+  if(!result[0]?.meta?.changes)return json({error:"订单状态已变化，未重复扣减库存；请刷新后重试"},409);
+  return json({ok:true});
+ }
+ if(b.status==="completed"){
+  const changed=await env.DB.prepare("UPDATE orders SET status='completed',updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='shipped'").bind(oid).run();
+  if(!changed.meta?.changes)return json({error:"只有已发货订单可以确认完成"},409);
+  return json({ok:true});
+ }
+ return json({error:"不允许的订单状态变更"},409);
+}
 if(p==="/admin/admins"&&r.method==="GET"){if(admin.role!=="owner")return json({error:"仅店主可管理管理员"},403);const rows=await env.DB.prepare("SELECT id,username,display_name,role,is_active,created_at FROM admins ORDER BY created_at").all();return json({items:rows.results});}
 if(p==="/admin/admins"&&r.method==="POST"){if(admin.role!=="owner")return json({error:"仅店主可管理管理员"},403);const b=await body(r);if(!/^[a-zA-Z0-9_]{4,24}$/.test(b.username||"")||String(b.password||"").length<12||!["manager","operator"].includes(b.role))return json({error:"账号或权限参数无效"},400);const salt=btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));await env.DB.prepare("INSERT INTO admins(id,username,display_name,password_hash,role) VALUES(?,?,?,?,?)").bind(id(),b.username,String(b.displayName||b.username),await passwordHash(b.password,salt),b.role).run();return json({ok:true},201);}
 if(p==="/admin/settings"&&r.method==="GET"){const rows=await env.DB.prepare("SELECT key,value FROM store_settings").all();return json({settings:Object.fromEntries((rows.results||[]).map(x=>[x.key,x.value]))});}
