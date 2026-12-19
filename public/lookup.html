@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b18"><title>订单查询 · 江西山姆精选购</title><link rel="stylesheet" href="/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b18"><title>订单查询 · 江西山姆精选购</title><link rel="stylesheet" href="/style.css?v=storefront-polish-1"></head>
 <body>
 <header class="top"><a class="brand" href="/"><span class="brand-mark">JX</span><span><b>江西山姆精选购</b><small>订单查询</small></span></a><a class="back-link" href="/">返回商城 ↗</a></header>
-<main class="admin-main"><section class="login-card"><span class="eyebrow">ORDER TRACKING</span><h1>查询订单</h1><p>输入订单编号和下单手机号，核对订单状态。</p>
-<form id="lookup" class="form"><label>订单编号<input name="orderNo" required maxlength="40" placeholder="如：JX261219123456"></label><label>下单手机号<input name="phone" required inputmode="tel" maxlength="20" placeholder="请输入下单手机号"></label><button class="primary full" type="submit">查询订单</button><div id="error" class="error" role="alert"></div></form>
+<main class="admin-main"><section class="login-card"><span class="eyebrow">ORDER TRACKING</span><h1>查询订单</h1><p>输入订单编号或下单手机号，即可查询订单。</p>
+<form id="lookup" class="form"><label>订单编号 / 下单手机号<input name="query" required inputmode="text" maxlength="40" placeholder="输入订单编号或下单手机号"></label><button class="primary full" type="submit">查询订单</button><div id="error" class="error" role="alert"></div></form>
 <div id="result" class="stack" style="margin-top:20px" aria-live="polite"></div></section></main>
 <script>
 const API="https://jiangxi-sams-shop-api.s7886524.workers.dev/api";
@@ -14,12 +14,16 @@ document.querySelector("#lookup").onsubmit=async e=>{
  e.preventDefault();const f=new FormData(e.target),err=document.querySelector("#error"),out=document.querySelector("#result"),btn=e.target.querySelector("button[type=submit]");
  err.textContent="";out.replaceChildren();btn.disabled=true;btn.textContent="正在查询…";
  try{
-  const r=await fetch(API+"/orders/lookup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderNo:f.get("orderNo"),phone:f.get("phone")})});
+  const r=await fetch(API+"/orders/lookup",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:f.get("query")})});
   const d=await r.json();if(!r.ok)throw Error(d.error||"查询失败");
-  const o=d.order,items=Array.isArray(o.items)?o.items:[];
-  const card=document.createElement("article");card.className="order-card";
-  card.innerHTML='<div class="order-head"><b>'+escapeHTML(o.orderNo)+'</b><span class="status">'+escapeHTML(status[o.status]||o.status)+'</span></div><div class="order-lines">'+items.map(i=>'<div>'+escapeHTML(i.product_name_snapshot)+' × '+Number(i.quantity||0)+' <span>¥'+(Number(i.line_total_cents||0)/100).toFixed(2)+'</span></div>').join("")+'</div><div class="order-foot"><b>合计 ¥'+Number(o.total||0).toFixed(2)+'</b><small>'+escapeHTML(o.createdAt)+'</small></div>'+(o.trackingNumber?'<p>物流：'+escapeHTML(o.trackingCompany||"快递")+' · '+escapeHTML(o.trackingNumber)+'</p>':"");
-  out.append(card);
+  const orders=Array.isArray(d.orders)?d.orders:(d.order?[d.order]:[]);
+  if(!orders.length)throw Error("没有找到相关订单");
+  orders.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  for(const o of orders){const items=Array.isArray(o.items)?o.items:[];
+   const card=document.createElement("article");card.className="order-card";
+   card.innerHTML='<div class="order-head"><b>'+escapeHTML(o.orderNo)+'</b><span class="status">'+escapeHTML(status[o.status]||o.status)+'</span></div><div class="order-lines">'+items.map(i=>'<div>'+escapeHTML(i.product_name_snapshot)+' × '+Number(i.quantity||0)+' <span>¥'+(Number(i.line_total_cents||0)/100).toFixed(2)+'</span></div>').join("")+'</div><div class="order-foot"><b>合计 ¥'+Number(o.total||0).toFixed(2)+'</b><small>'+escapeHTML(o.createdAt)+'</small></div>'+(o.trackingNumber?'<p>物流：'+escapeHTML(o.trackingCompany||"快递")+' · '+escapeHTML(o.trackingNumber)+'</p>':"");
+   out.append(card);
+  }
  }catch(x){err.textContent=x.message||"查询失败";}
  finally{btn.disabled=false;btn.textContent="查询订单";}
 };
