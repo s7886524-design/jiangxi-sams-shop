@@ -1,4 +1,4 @@
-const API="https://jiangxi-sams-shop-api.s7886524.workers.dev/api";
+const API="/api";
 const $=s=>document.querySelector(s);let product=null,quantity=1;
 const yuan=n=>"¥"+Number(n||0).toFixed(2);
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
