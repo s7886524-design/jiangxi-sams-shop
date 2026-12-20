@@ -1,4 +1,4 @@
-const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"https://jiangxi-sams-shop-api.s7886524.workers.dev")+"/api";
+const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"")+"/api";
 const $=s=>document.querySelector(s);
 let token=sessionStorage.getItem("jx-admin-token")||"",me=null,permissions=[];
 const PERMISSION_LABELS={orders_view:"查看全部订单",customer_data_view:"查看客户完整姓名、电话和地址",payment_confirm:"确认已收款",order_process:"处理采购订单",order_ship:"填写物流并发货",order_cancel:"取消待付款订单",products_manage:"商品管理",orders_export:"导出订单及采购清单",settings_manage:"查看和修改商城设置"};
