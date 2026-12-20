@@ -1,4 +1,4 @@
-const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"https://jiangxi-sams-shop-api.s7886524.workers.dev")+"/api";
+const API=(location.hostname==="localhost"?"http://127.0.0.1:8787":"")+"/api";
 const $=s=>document.querySelector(s);let products=[],cart=JSON.parse(sessionStorage.getItem("jx-cart")||"{}"),category="";
 const yuan=n=>"¥"+Number(n||0).toFixed(2);
 const ADDRESS_KEY="jx-saved-shipping-v1";
